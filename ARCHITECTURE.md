@@ -2,6 +2,79 @@
 
 React and Vite render chat, people, catalogue, checkout, tracking and cost views. Express serves the build and two authenticated interfaces. The browser posts to JSON routes. External clients use the MCP SDK over stateless Streamable HTTP. Both dispatch to the same validated functions in commerce.js. The web agent calls them in process without an MCP network round trip.
 
+## System overview
+
+```mermaid
+flowchart LR
+  Browser[Guest or signed-in browser] --> Web[React on Vercel]
+  Web -->|/api proxy| API[Express on Railway]
+  Client[External MCP client] -->|POST /mcp| MCP[MCP transport on Railway]
+  MCP --> Commerce[Validated commerce actions]
+  API --> Commerce
+  API --> Planner[Meal and party planner]
+  Planner --> Commerce
+  API --> Chat[Chat router]
+  Chat --> Commerce
+  Chat -->|Selected tasks| Models[OpenRouter or local Ollama]
+  API -->|Speech| Voice[Gnani]
+  Commerce --> Menu[Read-only catalogue]
+  API --> DB[(SQLite on persistent volume)]
+  MCP --> DB
+```
+
+## Data model
+
+The first three entities are SQLite tables. The last two are read-only JSON collections. The session foreign key is declared in SQLite. The application associates traces with accounts by user ID.
+
+```mermaid
+erDiagram
+  users ||--o{ sessions : authenticates
+  users ||--o{ traces : generates
+  restaurants ||--o{ dishes : offers
+  users {
+    INTEGER id PK
+    TEXT email UK
+    TEXT salt
+    BLOB password
+    TEXT data
+    INTEGER version
+  }
+  sessions {
+    TEXT hash PK
+    INTEGER uid FK
+    INTEGER expires
+  }
+  traces {
+    INTEGER id PK
+    INTEGER uid
+    TEXT data
+  }
+  restaurants {
+    string id PK
+    string city
+    string cuisine
+    boolean is_open
+  }
+  dishes {
+    string id PK
+    string restaurant_id FK
+    string name
+    int price
+    string veg_type
+    int spice_level
+  }
+```
+
+The catalogue diagram shows selected fields. Each dish also carries listed allergens and a Jain compatibility flag. The following objects live inside `users.data`.
+
+| Object | Relationships and lifecycle |
+| --- | --- |
+| Profile and people | The owner uses `me`. Each saved person has a UUID and separate dietary preferences. |
+| Cart and constraints | Each line links a `person_id` and catalogue `dish_id` to a quantity. Basket limits apply across lines. |
+| Planning and preview | A proposed plan has a short-lived `plan_id`. Applying it replaces the cart. A separate checkout preview supplies the `confirmation_id`. |
+| Orders and receipts | Orders retain item snapshots. Retry receipts associate an idempotency key with the original checkout. |
+| Learning and conversation | Recent suggestions, preferences and dialogue context support follow-up requests within the account. |
+
 ## State and trust
 
 SQLite stores one versioned JSON aggregate per account and hashes opaque bearer tokens in a separate sessions table. Passwords use salted scrypt. Each write compares the original revision, preventing a delayed model result from overwriting another cart change. The local default is twiggy.db. Railway runs the same server on a single replica with a persistent /data volume. The frontend is deployed separately on Vercel. Use TWIGGY_DB to change the path. Account state includes a primary profile, a collection of people keyed by UUID, a shared cart, preview, orders, conversational references and usage records. The server retains conversational references and the latest spoken reply text. When learning is enabled it also stores up to three short meal discussion exchanges per active selection. Changing the recommendations or resetting the chat clears those exchanges. Saved people are private to the account.
