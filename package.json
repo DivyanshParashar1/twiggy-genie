@@ -1,0 +1,37 @@
+{
+  "name": "india_ai_open",
+  "version": "1.0.0",
+  "description": "Twiggy Genie local MCP ordering prototype",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node --env-file-if-exists=.env server.js",
+    "dev": "vite",
+    "build": "vite build",
+    "benchmark": "node --env-file-if-exists=.env benchmark.js > benchmark.tmp && mv benchmark.tmp public/benchmark.json",
+    "smoke": "node smoke.mjs",
+    "deploy:web": "npm run build && cp vercel.json dist/ && npx --yes vercel deploy dist --yes --prod --project twiggy-genie --scope divyanshs-projects-b7712212",
+    "smoke:voice": "node voice-smoke.mjs",
+    "evaluate": "node evaluate.js",
+    "smoke:features": "node features-smoke.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^7.3.8",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}
