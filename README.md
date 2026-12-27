@@ -1,0 +1,77 @@
+# Twiggy Genie
+
+Food-ordering simulator using the included Twiggy v1 catalogue. Requires Node 22.23 or later with built-in SQLite.
+
+```sh
+npm ci
+# For a fresh checkout, populate .env from .env.example before starting.
+npm run build
+npm start
+```
+
+Open http://127.0.0.1:3000. For live frontend changes also run `npm run dev`. Keep the same browser origin for guest sessions. The app starts as a guest in Bengaluru. Use **My preferences** to set your name, city, address, diet, budget and allergens. Creating an account upgrades the guest session. Signing into another account switches away from the guest.
+
+Try these messages one at a time.
+
+- My friend Priya is vegetarian and loves dosa
+- She is allergic to peanuts
+- What does Priya like?
+- Find lunch for Priya
+- Add the first one
+- Make it two
+
+Use **My people** to correct or delete a memory. Review the cart and confirm explicitly. This is a simulator. Orders progress every 30 seconds and cancellation is available before preparation. Orders stream updates over an authenticated connection and refresh on reconnect. Estimates use the configured city centre unless coordinates are provided through the profile API. The catalogue lists allergens, without cross-contact information.
+
+## Order optimization
+
+Open your profile from the city button to change **Order optimization**. It starts on. Try adding a chocolate brownie in Bengaluru, then ask for gulab jamun. When a close match comes from a restaurant already in your cart, Genie can move it up and explain why. Ask for the cheapest or fastest option to prioritize that instead. Turning the setting off also removes the **Fewest restaurants** comparison from new meal plans.
+
+The simulator counts distinct restaurants. Actual deliveries and fees can vary.
+
+## Party mode
+
+Choose **Plan a party** on the home screen, open **Party mode** in the sidebar, or type “Plan a party”. Count everyone eating, including yourself (2–99). Enter a total food budget in rupees. Add favourite dishes or cuisines, select shared diet, spice and allergen limits, and optionally include dessert. The host’s saved restrictions apply to every dish. Use **Meal planner** when diners need separate restrictions.
+
+Review quantities, estimated arrival, serving guidance and cost per person. Each catalogue item counts as one portion. Prices exclude fees. Adding the menu replaces any current basket and checkout still needs confirmation.
+
+## Planning a meal
+
+1. Save Priya in **My people** and try “Dinner for me and Priya under ₹500 in 40 minutes”. Open **Meal planner** from the response or sidebar. Set portions, extra exclusions and optional dessert. Compare the best match, lowest price, fastest delivery and fewest restaurants. Identical plans share one card.
+2. Review the proposed diners and restrictions. Adding a basket replaces the current one. Use **Swap dish** to see alternatives and the new total. Review the cart and explicitly confirm checkout.
+3. Try “Bhai ₹300 ke andar spicy veg bina peanuts” or “₹३०० के अंदर शाकाहारी खाना बिना मूंगफली”. Ask “make it cheaper” or expand **Why this dish?**. Hindi and Hinglish support covers common ordering expressions. The microphone remains configured for English.
+4. **My assistant** shows preferences learned from repeat simulated orders. Learning is on by default. Turning it off clears the learned records. Choose an optional weekly reminder in India time. Suggestions appear inside the app for 90 minutes and never place an order.
+5. **Agent activity** shows recent account traces and the latest offline evaluation report. The existing **AI costs** view shows the separate model benchmark.
+
+## Model setup and evidence
+
+See [MODELS.md](MODELS.md) for OpenRouter, Gnani, optional offline inference and pricing. Tap the microphone, speak in English and tap stop to submit. Use the X to discard a recording. Simple actions bypass inference. Open **AI costs** for recent account activity and a comparison based on six fixed, paired model probes. Benchmark data is independent of your account. Editable projected prices are hypothetical. Run `npm run benchmark` then rebuild to refresh the comparison. Run only against a provider you intend to use, since the benchmark sends 12 inference requests.
+
+## MCP
+
+Get a fresh isolated evaluation account.
+
+```sh
+curl -s http://127.0.0.1:3000/api/eval/token -H 'Content-Type: application/json' -d '{"city":"Bengaluru","diet":"veg","allergens":["peanut"],"budget":500}'
+```
+
+Connect a Streamable HTTP client to `http://127.0.0.1:3000/mcp` with `Authorization: Bearer <token>`. The same test bearer can access the corresponding HTTP endpoints. POST JSON to `/api/<tool_name>`. There are eight required tools plus update_cart. Search and menu results exclude unavailable and incompatible items. Always present the returned preview and obtain user approval before calling place_order. External clients must collect actual consent. For retry-safe checkout, pass the same optional `idempotency_key` and `confirmation_id` on every retry of a single placement.
+
+## Verification
+
+- `LLM_DISABLED=1 npm test` runs the unit, API and MCP tests with inference disabled.
+- `npm run evaluate` starts a disposable loopback API, runs all 40 competition cases and generated scenarios, writes `public/evaluation.json` and exits with a failure code if any check fails. Run before building to include the latest report.
+- `npm run build && npm run smoke:features` checks group planning through cancellation, reminders, privacy controls and evaluation in local mobile-sized Chrome with a disposable server.
+- `node smoke.mjs` runs a local Chrome smoke test against the running app and creates one guest with a simulated order.
+- [Architecture](ARCHITECTURE.md) covers the design and current limits.
+
+## Live deployment
+
+- [Frontend](https://twiggy-genie-eight-nu.vercel.app) on Vercel
+- [Health check](https://twiggy-api-production-013a77c9.up.railway.app/health) and [MCP](https://twiggy-api-production-013a77c9.up.railway.app/mcp) on Railway
+- [Railway project](https://railway.com/project/a0647d28-e133-4674-8f5e-fbe07c01a863)
+
+Vercel serves the compiled dist folder. The external rewrite in vercel.json proxies API requests to Railway. Railway runs the Dockerfile with HOST=0.0.0.0, PORT=8080, TWIGGY_DB=/data/twiggy.db, LLM_PROVIDER=openrouter and the two provider secrets. Keep one replica and the persistent /data volume. Set provider credentials only on Railway. Use npm run deploy:web for an intentional production redeploy from the linked Vercel account. For the backend, verify the linked project with npx @railway/cli status before running npx @railway/cli up --service twiggy-api. Deployments are manual.
+
+The demo limits provider-related endpoints to 1,000 requests per 24-hour process window by default. DAILY_DEMO_LIMIT overrides that value. This counter resets on restart and is not a billing cap. Monitor provider spend. Guest accounts and the evaluation endpoint are public. Avoid sensitive information in this demo. The offline evaluation covers the supplied intents. Hosted inference, third-party delivery and production load require separate validation.
+
+Run APP_URL=https://twiggy-genie-eight-nu.vercel.app npm run smoke to exercise the deployed UI. The optional voice test takes a WAV fixture saying “Find a dosa for lunch” via VOICE_FIXTURE and uses Chrome's synthetic microphone. It makes live Gnani requests.
