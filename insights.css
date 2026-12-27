@@ -1,0 +1,115 @@
+.insights {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.insights small,
+.insights p {
+  color: #70675e;
+}
+.insights-tabs {
+  display: flex;
+  background: #f6f4f1;
+  padding: 4px;
+  border-radius: 14px;
+}
+.insights-tabs button {
+  flex: 1;
+  justify-content: center;
+  padding: 10px 4px;
+  font-size: 14px;
+}
+.insights-tabs [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #472d141c;
+  color: #ad3e0e;
+}
+.insights dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.insights dl div {
+  background: #faf8f5;
+  padding: 12px 8px;
+  border-radius: 13px;
+}
+.insights dt {
+  font-size: 12px;
+  color: #70675e;
+}
+.insights dd {
+  font-size: clamp(16px, 4vw, 21px);
+  letter-spacing: -0.04em;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+.insights details {
+  color: inherit;
+  margin: 0;
+  cursor: default;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.insights summary,
+.insights .test-result {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
+  align-items: center;
+}
+.insights summary {
+  cursor: pointer;
+}
+.insights summary::-webkit-details-marker {
+  display: none;
+}
+.insights summary span:last-child {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.insights summary::after {
+  content: "+";
+  color: #b44112;
+}
+.insights details[open] summary::after {
+  content: "−";
+}
+.insights ol {
+  line-height: 1.8;
+}
+.insights .is-good {
+  color: #226944;
+}
+.insights .is-bad {
+  color: #a62f22;
+}
+.insights summary svg,
+.insights .test-result svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.insights .test-result {
+  align-items: flex-start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.insights .test-result b {
+  font-weight: 550;
+}
+.insights .suite-summary {
+  margin-bottom: 18px;
+}
+.insights .suite-summary button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) 4.5em;
+  font-size: 13px;
+}
+.insights meter {
+  width: 100%;
+}
+.insights .wrap {
+  margin: 12px 0;
+}
