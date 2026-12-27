@@ -174,3 +174,42 @@ GET `/api/events` uses bearer-authenticated fetch streaming. It rechecks the acc
 ## Operating boundaries
 
 The deployment still requires a single backend replica with persistent SQLite storage. Guest creation and evaluation sessions remain public demo features. The simulator has no payment provider, courier feed, cross-contact data or external notification service. Before processing real orders, provide identity and retention controls, a transactional provider integration with reconciliation, durable provider event ingestion and load testing. Verify proxy streaming and hosted inference in the target environment.
+
+## HTTP and MCP reference
+
+Use the [Railway API](https://twiggy-api-production-013a77c9.up.railway.app) directly for `/health` and `/mcp`. The Vercel frontend proxies `/api/*`. For local development the Express base URL is `http://127.0.0.1:3000`.
+
+### Commerce actions
+
+Send JSON to the HTTP route or invoke the exact tool name over Streamable HTTP at `POST /mcp`. Both require `Authorization: Bearer <token>`. HTTP responses include the action output in `result`. MCP returns it in `structuredContent`. See [input schemas](commerce.js) and [tool registration and output schemas](server.js).
+
+| MCP tool | HTTP route | Input |
+| --- | --- | --- |
+| `search_restaurants` | `POST /api/search_restaurants` | Optional filters such as `query`, `cuisine`, `person_id`, `max_price` and `max_eta` |
+| `get_menu` | `POST /api/get_menu` | `restaurant_id` and optional filters |
+| `add_to_cart` | `POST /api/add_to_cart` | `dish_id`, optional `person_id` and `quantity` (defaults to 1) |
+| `view_cart` | `POST /api/view_cart` | `{}` |
+| `preview_order` | `POST /api/preview_order` | `{}` returns a preview for user review |
+| `place_order` | `POST /api/place_order` | `confirmation_id` after consent, optional `idempotency_key`, and `confirm_high_value` or `confirm_budget` when applicable |
+| `track_order` | `POST /api/track_order` | `order_id` |
+| `cancel_order` | `POST /api/cancel_order` | `order_id` |
+| `update_cart` | `POST /api/update_cart` | Additional action taking `dish_id`, optional `person_id` and absolute `quantity` (0 removes the line) |
+
+### HTTP-only routes
+
+The health check, evaluation token, guest and login endpoints are public. Signup accepts an existing guest token to preserve that session’s data. All remaining routes require a bearer token.
+
+| Purpose | Method | Routes |
+| --- | --- | --- |
+| Health | GET | `/health` |
+| Isolated evaluation account | POST | `/api/eval/token` |
+| Account access | POST | `/api/guest`, `/api/signup`, `/api/login`, `/api/logout` |
+| Session and chat | POST | `/api/state`, `/api/chat`, `/api/new_chat` |
+| Preferences and people | POST | `/api/profile`, `/api/person`, `/api/forget`, `/api/learning` |
+| Planning and cart management | POST | `/api/plan`, `/api/apply_plan`, `/api/alternatives`, `/api/recover`, `/api/repeat`, `/api/clear_cart` |
+| Reminders | POST | `/api/reminder`, `/api/dismiss` |
+| Order and reminder stream | GET | `/api/events` |
+| Voice availability | GET | `/api/voice/status` |
+| Speech processing | POST | `/api/voice/transcribe`, `/api/voice/speak` |
+
+See the [README](README.md#mcp) for an evaluation token example. Run `node --test server.test.js` to exercise the API and MCP client against a disposable server.
