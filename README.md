@@ -1,13 +1,28 @@
 # Twiggy Genie
 
-Food-ordering simulator using the included Twiggy v1 catalogue. Requires Node 22.23 or later with built-in SQLite.
+Twiggy Genie helps people choose meals, plan group orders and review a simulated checkout using the Twiggy v1 catalogue.
+
+[Open the live demo](https://twiggy-genie-eight-nu.vercel.app) · [Architecture and API reference](ARCHITECTURE.md) · [Model configuration](MODELS.md)
+
+## Test access and logins
+
+- **Guest demo** — Open the live demo in a private window. A fresh Bengaluru guest session starts automatically. No email, password or shared test account is required.
+- **Quick walkthrough** — Select **Plan a party**, enter 10 guests, Chinese food and ₹4,000, then include dessert. Select **Plan my party** and check the total and quantities. **Add basket** opens the cart for review. You can stop there without placing an order.
+- **Returning user** — Open the city button, choose **Create account** and enter a unique test email and a disposable password of 8–256 characters. This upgrades the guest session. Sign out, then use **Sign in** with those credentials to check persistence.
+- **API evaluation** — Use the [evaluation token instructions](#mcp) for an isolated account. Keep the returned token private.
+
+## Local setup
+
+Use Node.js 22.23 or later with built-in SQLite and npm. Run these commands from a fresh checkout.
 
 ```sh
 npm ci
-# For a fresh checkout, populate .env from .env.example before starting.
+cp .env.example .env
 npm run build
 npm start
 ```
+
+The [environment template](.env.example) leaves both API keys empty. Local rules, catalogue search, planning and simulated checkout work without provider credentials. For hosted chat, set `OPENROUTER_API_KEY` in `.env`. For voice, set `GNANI_API_KEY`. Restart the server after changes. Keep keys on the server and out of Git.
 
 Open http://127.0.0.1:3000. For live frontend changes also run `npm run dev`. Keep the same browser origin for guest sessions. The app starts as a guest in Bengaluru. Use **My preferences** to set your name, city, address, diet, budget and allergens. Creating an account upgrades the guest session. Signing into another account switches away from the guest.
 
