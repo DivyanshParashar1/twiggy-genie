@@ -37,6 +37,19 @@ Try these messages one at a time.
 
 Use **My people** to correct or delete a memory. Review the cart and confirm explicitly. This is a simulator. Orders progress every 30 seconds and cancellation is available before preparation. Orders stream updates over an authenticated connection and refresh on reconnect. Estimates use the configured city centre unless coordinates are provided through the profile API. The catalogue lists allergens, without cross-contact information.
 
+## Feature status
+
+| Feature | Status | What to expect |
+| --- | --- | --- |
+| Search and chat | Available | Filter 3,000 dishes across 120 restaurants in six cities. Common Hindi and Hinglish ordering phrases are supported. |
+| Profiles and saved people | Available | Edit diets, allergens and preferences. Learning from repeat orders can be disabled. |
+| Meal planner | Available | Compare baskets for up to 12 named diners with individual limits. |
+| Party Mode | Available | Plan for 2–99 people under one food budget with shared restrictions and optional dessert. |
+| Cart and ordering | Simulated | Review, confirm, track, cancel eligible orders and reorder. No payments or real deliveries. |
+| Hosted reasoning and English voice | Provider-dependent | OpenRouter handles selected chat tasks. Gnani handles speech. Availability depends on keys and quotas. |
+| Reminders | In-app only | Weekly prompts use India time. No background notifications or automatic orders. |
+| HTTP and MCP | Available | Both interfaces expose the [same nine commerce actions](ARCHITECTURE.md#http-and-mcp-reference). |
+
 ## Order optimization
 
 Open your profile from the city button to change **Order optimization**. It starts on. Try adding a chocolate brownie in Bengaluru, then ask for gulab jamun. When a close match comes from a restaurant already in your cart, Genie can move it up and explain why. Ask for the cheapest or fastest option to prioritize that instead. Turning the setting off also removes the **Fewest restaurants** comparison from new meal plans.
@@ -56,6 +69,24 @@ Review quantities, estimated arrival, serving guidance and cost per person. Each
 3. Try “Bhai ₹300 ke andar spicy veg bina peanuts” or “₹३०० के अंदर शाकाहारी खाना बिना मूंगफली”. Ask “make it cheaper” or expand **Why this dish?**. Hindi and Hinglish support covers common ordering expressions. The microphone remains configured for English.
 4. **My assistant** shows preferences learned from repeat simulated orders. Learning is on by default. Turning it off clears the learned records. Choose an optional weekly reminder in India time. Suggestions appear inside the app for 90 minutes and never place an order.
 5. **Agent activity** shows recent account traces and the latest offline evaluation report. The existing **AI costs** view shows the separate model benchmark.
+
+## AI usage log
+
+### Development assistance
+
+This log summarizes AI-assisted work on the submission. The Git history was initialized after the initial implementation, so the import commits describe components rather than the original development timeline.
+
+| Work | AI assistance | Verification |
+| --- | --- | --- |
+| Party Mode | OpenAI Codex helped implement the shared menu planner, React form, budget checks and tests. | Unit tests cover guest counts, dietary limits and minimum cost. Mobile Chrome exercised editing and cart review. |
+| Deployment and repository setup | Codex deployed the API and frontend, organized the initial commits and checked for exposed keys. | The live guest walkthrough produced 20 portions for 10 people at ₹3,914 and reached cart review. |
+| Submission documentation | Codex reviewed the repository and drafted setup, feature status, architecture and interface notes. | Routes and tool names were checked against the implementation. |
+
+### Runtime AI and evidence
+
+**Agent activity** shows recent steps, timing and request outcomes for the current account. **AI costs** shows model usage and estimated charges where pricing is available. The server validates dish IDs, prices and restrictions and requires a checkout preview. Party Mode computes quantities from catalogue data without a model call.
+
+The [offline evaluation report](public/evaluation.json) records 277 passing checks out of 277 with inference disabled. The [paired model benchmark](public/benchmark.json) measures a separate set of hosted requests. See [model routing and costs](MODELS.md) for provider inputs, pricing assumptions and limits.
 
 ## Model setup and evidence
 
