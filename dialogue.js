@@ -84,11 +84,7 @@ export function facts(s, t, aliases) {
   const topic = askAll ? [] : mentioned.length ? mentioned : s.factTopic || [];
   const suggestions = s.lastSuggestions || [];
   const current = cart(s).items;
-  const options = /\bcart\b/.test(t)
-    ? current
-    : suggestions.length
-      ? suggestions
-      : current;
+  const options = /\bcart\b/.test(t) ? current : suggestions;
   const index = position(t);
   const name = names.find((n) => t.includes(n.toLowerCase()));
   const partial = t.match(
@@ -151,6 +147,9 @@ export function facts(s, t, aliases) {
   }
   delete s.pendingFact;
   s.focusDish = selected.length === 1 ? selected[0].id : undefined;
+  const relatedItems = suggestions.filter((item) =>
+    selected.some((d) => d.id === item.id),
+  );
   if (detail && !mentioned.length && !askAll)
     return {
       reply: selected
@@ -171,6 +170,7 @@ export function facts(s, t, aliases) {
             " min.",
         )
         .join("\n"),
+      relatedItems,
       trace: ["Check menu details"],
     };
   s.factTopic = topic;
@@ -205,6 +205,7 @@ export function facts(s, t, aliases) {
       lines.join("\n") +
       " The menu doesn’t verify cross-contact." +
       (askAll ? " I don’t have a full ingredient list." : ""),
+    relatedItems,
     trace: ["Check menu labels"],
   };
 }

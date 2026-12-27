@@ -106,6 +106,8 @@ test("learn distinct orders, deduplicate retries, exclude cancellations, expire 
   assert.equal(entry.count, 2);
   assert.equal(entry.dish, "Masala Dosa");
   assert.ok(entry.confidence > 0 && entry.confidence < 1);
+  const ordinary = await chat(s, "Show me dosa");
+  assert.ok(ordinary.items.every((d) => !d.reasons.includes(entry.label)));
   const usual = await chat(s, "my usual breakfast");
   assert.ok(
     usual.items.every(

@@ -40,6 +40,7 @@ test("discussion remembers a recommended option without giving the model cart au
   assert.ok(items.length >= 2);
   const first = await chat(s, "Which would you pick?");
   assert.equal(first.usage.task, "conversation");
+  assert.deepEqual(first.items, [items[1]]);
   assert.equal(s.focusDish, items[1].id);
   assert.equal(s.cart.length, 0);
   await chat(s, "Why that one?");
@@ -51,6 +52,7 @@ test("discussion remembers a recommended option without giving the model cart au
   pick = 9;
   const invalid = await chat(s, "Which would you pick?");
   assert.equal(invalid.usage.fallback, true);
+  assert.deepEqual(invalid.items, items);
   resetContext(s);
   assert.equal(s.discussion, undefined);
 });

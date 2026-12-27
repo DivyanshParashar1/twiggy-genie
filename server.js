@@ -41,7 +41,14 @@ const base = {
   allergens: [],
   budget: 500,
 };
+function startChat(s) {
+  resetContext(s);
+  delete s.chatLimits;
+  delete s.lastPersonId;
+  s.chatId = randomUUID();
+}
 const fresh = (p) => ({
+  chatId: randomUUID(),
   profile: profile.parse({ ...base, ...p }),
   people: [],
   orders: [],
@@ -66,6 +73,8 @@ function response(s, extras = {}) {
     basket = { items: [], total: 0, eta: 0, blocked: e.message };
   }
   return {
+    chatId: s.chatId,
+    suggestionId: s.suggestionId,
     // Profiles saved before this setting existed also default to enabled.
     profile: { order_optimization: true, ...s.profile },
     people: s.people,
@@ -281,6 +290,7 @@ export function createApp(path = process.env.TWIGGY_DB || "twiggy.db") {
     check(!user?.email, "Sign out before creating another account");
     const s = user ? JSON.parse(user.data) : fresh();
     s.profile = profile.parse({ ...s.profile, ...req.body.profile });
+    startChat(s);
     refreshCart(s);
     const salt = randomBytes(16).toString("hex");
     const hash = await derive(password, salt, 64);
@@ -310,9 +320,10 @@ export function createApp(path = process.env.TWIGGY_DB || "twiggy.db") {
       user && timingSafeEqual(hash, user.password),
       "Incorrect email or password",
     );
-    res.json(
-      response(JSON.parse(user.data), { token: issue(user.id), guest: false }),
-    );
+    const s = JSON.parse(user.data);
+    startChat(s);
+    save(user, s);
+    res.json(response(s, { token: issue(user.id), guest: false }));
   });
   const streams = new Map();
   app.get("/api/events", auth, (req, res) => {
@@ -372,12 +383,11 @@ export function createApp(path = process.env.TWIGGY_DB || "twiggy.db") {
         delete s.constraints;
         break;
       case "new_chat":
-        resetContext(s);
-        delete s.chatLimits;
-        delete s.lastPersonId;
+        startChat(s);
         break;
       case "profile":
         s.profile = profile.parse({ ...s.profile, ...body.profile });
+        if (body.new_chat) startChat(s);
         refreshCart(s);
         break;
       case "person": {
@@ -410,6 +420,10 @@ export function createApp(path = process.env.TWIGGY_DB || "twiggy.db") {
         refreshCart(s);
         break;
       case "chat": {
+        check(
+          !body.chatId || body.chatId === s.chatId,
+          "A new chat started elsewhere. Reload to start fresh.",
+        );
         const text = str.trim().min(1).max(1500).parse(body.text);
         const { chat } = await import("./chat.js");
         const before = JSON.stringify([s.people, s.profile]);
@@ -431,8 +445,10 @@ export function createApp(path = process.env.TWIGGY_DB || "twiggy.db") {
           extras.message = await chat(s, text);
           if (oldCart !== JSON.stringify(s.cart)) delete s.planning;
           if (extras.message.items?.length) {
-            delete s.planning;
-            s.suggestionId = randomUUID();
+            if (prev !== s.lastSuggestions) {
+              delete s.planning;
+              s.suggestionId = randomUUID();
+            }
             extras.message.items = extras.message.items.map((d) => ({
               ...d,
               suggestion_id: s.suggestionId,

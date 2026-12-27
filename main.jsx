@@ -347,7 +347,8 @@ function App() {
     [results, list] = use([]),
     [filter, filterBy] = use(""),
     [who, select] = use("me");
-  const box = useRef(),
+  const chatId = useRef(),
+    box = useRef(),
     bottom = useRef();
   async function api(action, body = {}) {
     const request = () =>
@@ -358,7 +359,9 @@ function App() {
           "Content-Type": "application/json",
           Authorization: "Bearer " + localStorage.twiggy,
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify(
+          action === "chat" ? { ...body, chatId: chatId.current } : body,
+        ),
       });
     let r;
     try {
@@ -367,10 +370,13 @@ function App() {
       if (action !== "place_order") throw e;
       r = await request();
     }
-    if (r.status === 401 && action === "state") return api("guest");
+    if (r.status === 401 && (action === "state" || action === "new_chat"))
+      return api("guest");
     const data = await r.json();
     if (!r.ok) throw Error(data.error || "Please try again");
     if (data.token) localStorage.twiggy = data.token;
+    if (data.token || action === "new_chat" || body.new_chat)
+      chatId.current = data.chatId;
     if (data.profile) set(data);
     return data;
   }
@@ -404,7 +410,7 @@ function App() {
     }
   }
   useEffect(() => {
-    act(localStorage.twiggy ? "state" : "guest");
+    act(localStorage.twiggy ? "new_chat" : "guest");
   }, []);
   const connection = useUpdates(s, set, panel === "Orders");
   useEffect(() => {
@@ -417,6 +423,12 @@ function App() {
     menu(false);
     open(v);
     confirm(false);
+  }
+  function explore() {
+    show("Explore menu");
+    filterBy("");
+    select("me");
+    act("search_restaurants", {}, (r) => list(r.result.restaurants));
   }
   function send(text) {
     if (!text.trim() || busy || voice.capture) return;
@@ -503,9 +515,19 @@ function App() {
               </small>
             )}
           </div>
-          <button className="add" onClick={() => add(d)}>
-            ₹{d.price} <Plus />
-          </button>
+          {d.suggestion_id && d.suggestion_id !== s.suggestionId ? (
+            <small>₹{d.price} · Expired</small>
+          ) : (
+            <button
+              className="add"
+              disabled={busy}
+              onClick={() => add(d)}
+              aria-label={`Add ${d.quantity || 1} × ${d.name} to cart for ₹${d.price * (d.quantity || 1)}`}
+            >
+              <Plus /> Add{d.quantity > 1 ? " × " + d.quantity : ""} · ₹
+              {d.price * (d.quantity || 1)}
+            </button>
+          )}
         </div>
       ))}
     </div>
@@ -586,15 +608,9 @@ function App() {
             className="nav"
             key={name}
             onClick={() => {
+              if (name === "Explore menu") return explore();
               show(name);
               if (name === "Agent activity" || name === "Orders") act("state");
-              if (name === "Explore menu") {
-                filterBy("");
-                select("me");
-                act("search_restaurants", {}, (r) =>
-                  list(r.result.restaurants),
-                );
-              }
             }}
           >
             <Icon />
@@ -745,7 +761,28 @@ function App() {
                           Open meal planner <ArrowUpRight />
                         </button>
                       )}
-                      {m.items && cards(m.items)}
+                      {!!m.items?.length && cards(m.items)}
+                      {!m.items?.length &&
+                        !m.planner &&
+                        i === messages.length - 1 && (
+                          <div className="wrap">
+                            {m.trace?.some((step) => step.endsWith("cart")) && (
+                              <button
+                                className="add"
+                                onClick={() => show("Cart")}
+                              >
+                                View cart
+                              </button>
+                            )}
+                            <button
+                              className="add"
+                              disabled={busy}
+                              onClick={explore}
+                            >
+                              <Utensils /> Explore menu
+                            </button>
+                          </div>
+                        )}
                       {!!m.trace?.length && (
                         <details>
                           <summary>Activity</summary>
@@ -873,7 +910,7 @@ function App() {
                   self
                   start={p}
                   save={(profile) =>
-                    act("profile", { profile }, () => {
+                    act("profile", { profile, new_chat: true }, () => {
                       log([]);
                       show("");
                     })

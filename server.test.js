@@ -466,3 +466,27 @@ test("weekly reminders respect IST, dismissal and midnight without placing order
   assert.equal(due(s, Date.parse("2026-01-05T18:45Z")), null);
   assert.equal(s.orders.length, 0);
 });
+
+test("follow-up cards retain their selection and a new chat rejects stale references", async (t) => {
+  const { post } = await setup(t);
+  const { token, chatId } = await post("guest");
+  const ask = async (text, id = chatId) =>
+    (await post("chat", { text, chatId: id }, token)).message;
+  const picks = await ask("Show me paneer under ₹300");
+  const detail = await ask("How much is the second one?");
+  assert.deepEqual(detail.items, [picks.items[1]]);
+  const { id, suggestion_id } = detail.items[0];
+  const add = { dish_id: id, suggestion_id };
+  const { cart } = await post("add_to_cart", add, token);
+  assert.equal(cart.items[0].id, id);
+  const next = await post("new_chat", {}, token);
+  assert.notEqual(next.chatId, chatId);
+  assert.deepEqual(next.cart, cart);
+  await post("chat", { text: "Add it", chatId }, token, 400);
+  await post("add_to_cart", add, token, 400);
+  assert.match((await ask("Add it", next.chatId)).reply, /Which dish/);
+  assert.match(
+    (await ask("Does it have dairy?", next.chatId)).reply,
+    /Which dish/,
+  );
+});

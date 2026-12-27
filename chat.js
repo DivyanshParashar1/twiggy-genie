@@ -379,20 +379,9 @@ async function discuss(s, text, id) {
   if (invalid) {
     return {
       reply: options.length
-        ? options
-            .map(
-              (d) =>
-                d.name +
-                " · ₹" +
-                d.price +
-                " · " +
-                d.eta +
-                " min · spice " +
-                d.spice_level +
-                "/5",
-            )
-            .join("\n")
+        ? "Here are the options to compare."
         : "What are you in the mood to eat?",
+      relatedItems: options,
       usage: { ...usage, fallback: true },
     };
   }
@@ -406,7 +395,12 @@ async function discuss(s, text, id) {
         { question: text.slice(0, 300), answer: data.reply.slice(0, 400) },
       ].slice(-3),
     };
-  return { reply: data.reply, usage, trace: ["Discuss meal options"] };
+  return {
+    reply: data.reply,
+    relatedItems: chosen ? [chosen] : options,
+    usage,
+    trace: ["Discuss meal options"],
+  };
 }
 
 export async function chat(s, text) {
@@ -429,6 +423,9 @@ export async function chat(s, text) {
     p = mentioned(s, t);
   const local = await respond(s, original, t, p);
   localize(s, local, language(text));
+  // Reuse only verified picks. Keep translated answers and their original ordering.
+  if (local.relatedItems?.length) local.items = local.relatedItems;
+  delete local.relatedItems;
   local.usage ??= {
     task: local.trace?.includes("Save memory")
       ? "memory"
@@ -502,7 +499,10 @@ async function respond(s, original, t, p) {
   if (
     !sensitive &&
     !p &&
-    ((asking && s.lastSuggestions?.length) ||
+    ((asking &&
+      s.lastSuggestions?.length &&
+      !query(t) &&
+      !/\b(under|within|below|minutes?|instead)\b/.test(t)) ||
       /^(?:what can you do|how does (?:this|genie) work|who are you|what are you|thanks|thank you)\b/.test(
         t,
       ))
@@ -761,7 +761,9 @@ async function respond(s, original, t, p) {
       : {};
   const person_id = p?.id || "me",
     target = p || s.profile;
-  const learned = insights(s).filter((entry) => entry.person_id === person_id);
+  const learned = usual
+    ? insights(s).filter((entry) => entry.person_id === person_id)
+    : [];
   const repeat = /\b(repeat|reorder)\b/.test(t);
   const lastItems = repeat
     ? s.orders

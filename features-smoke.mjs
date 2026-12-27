@@ -35,6 +35,29 @@ try {
         .locator(".drawer")
         .evaluate((x) => x.scrollWidth <= x.clientWidth),
     );
+  await send("I don't want dairy in my food");
+  await page.getByText(/rest of this chat/).waitFor();
+  await page.reload();
+  await send("Show me paneer");
+  const latest = page.locator("article").last();
+  await latest
+    .getByRole("button", { name: /^Add 1 ×/ })
+    .first()
+    .waitFor();
+  await send("Which would you pick?");
+  const comparison = page.locator("article").nth(1);
+  await comparison
+    .getByRole("button", { name: /^Add 1 ×/ })
+    .first()
+    .click();
+  await page.getByText("Review order", { exact: true }).waitFor();
+  page.once("dialog", (dialog) => dialog.accept());
+  await click("Clear basket");
+  await page.getByText(/Your cart is empty/).waitFor();
+  await click("Close");
+  await nav("New chat");
+  await page.locator(".home").waitFor();
+  assert.equal(await page.locator("article").count(), 0);
   await click("Plan a party");
   await page.getByLabel("Party size").fill("12");
   await page.getByLabel(/favourite dishes/).fill("Chinese");

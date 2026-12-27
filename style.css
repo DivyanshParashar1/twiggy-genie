@@ -826,3 +826,24 @@ button:focus-visible {
     padding: 10px 7px;
   }
 }
+article .line {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  white-space: normal;
+  flex-wrap: wrap;
+}
+article .line > div {
+  flex: 1 1 200px;
+}
+article .line .add {
+  background: #c5420c;
+  color: white;
+  border-color: transparent;
+  font-weight: 700;
+}
+article .line .add:hover {
+  background: #a93607;
+}

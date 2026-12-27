@@ -91,7 +91,7 @@ Meal plans replace the basket on acceptance. The planner searches sets of eligib
 
 ## Conversation continuity
 
-The current conversation is shared across an account’s devices. The server stores explicit diet and allergen exclusions separately by diner in chatLimits. New chat clears these temporary preferences and item references. Saved profile restrictions and any limits already attached to a nonempty basket still apply. A newly stated exclusion invalidates the preview, removes incompatible items for that diner and leaves other diners’ choices alone.
+Each account has one active conversation. The web app starts a fresh conversation on reload, sign-in, account creation, profile save and New chat. Text and voice requests include the active chat ID so a stale tab cannot continue another conversation. Ordinary searches ignore learned order preferences. Requests for a usual meal or a repeat order can use history. The server stores explicit diet and allergen exclusions separately by diner in chatLimits. New chat clears these temporary preferences and item references. Saved profile restrictions and any limits already attached to a nonempty basket still apply. A newly stated exclusion invalidates the preview, removes incompatible items for that diner and leaves other diners’ choices alone.
 
 The dialogue handler resolves references to suggested dishes using catalogue IDs. Asking about dairy leaves preferences unchanged. A follow-up such as “What about the second one?” reuses the previous allergen topic. A missing label is not proof that a dish is free of an ingredient or cross-contact. The system retains structured context rather than an unrestricted transcript.
 
@@ -125,7 +125,7 @@ flowchart LR
 - `planner.js` accepts 1–12 unique diners and 1–20 portions per diner. Each portion has one savoury choice and optionally a dessert. The restaurant cuisine tag identifies dessert menus. Unknown people and unsupported restrictions can require clarification. Recognized group allergen exclusions are applied conservatively across diners. Check the form before adding.
 - The best-match strategy solves a multiple-choice knapsack with a frontier of cost and score. The cheapest strategy minimizes line costs. The fastest strategy searches for the earliest feasible deadline, then maximizes match score within it. All three share the same hard limits. An infeasible plan returns an explanation without mutating the basket.
 - `intelligence.js` normalizes common Hindi and Hinglish expressions. Each distinct dish earns one observation per placed order per diner. The ranking uses at most 24 observations of orders per diner within 90 days, a 30-day half-life, at least two matching orders and up to three favourites. Cancelled orders are excluded. Disabling learning clears these derived records. Order snapshots remain separate.
-- Single-diner suggestions carry a server-issued reference. A newer result invalidates previous add buttons. Cart edits intersect meal restrictions and preserve them across a new chat. A fresh plan intentionally replaces the meal. The catalogue only supports declared allergens and diet tags.
+- Single-diner suggestions carry a server-issued reference. Comparisons and detail replies reuse the same reference and display matching dish cards. A new search invalidates previous add buttons. Cart edits intersect meal restrictions and preserve them across a new chat. A fresh plan intentionally replaces the meal. The catalogue only supports declared allergens and diet tags.
 
 ## Party Mode
 
