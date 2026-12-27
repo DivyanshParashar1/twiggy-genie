@@ -127,9 +127,31 @@ flowchart LR
 - `intelligence.js` normalizes common Hindi and Hinglish expressions. Each distinct dish earns one observation per placed order per diner. The ranking uses at most 24 observations of orders per diner within 90 days, a 30-day half-life, at least two matching orders and up to three favourites. Cancelled orders are excluded. Disabling learning clears these derived records. Order snapshots remain separate.
 - Single-diner suggestions carry a server-issued reference. A newer result invalidates previous add buttons. Cart edits intersect meal restrictions and preserve them across a new chat. A fresh plan intentionally replaces the meal. The catalogue only supports declared allergens and diet tags.
 
+## Party Mode
+
+The home tile and sidebar open the planner drawer. The form sends an authenticated `POST /api/plan` request. For example, this request asks for ten vegetarian savoury portions and ten desserts.
+
+```json
+{
+  "mode": "party",
+  "guests": 10,
+  "max_total": 4000,
+  "likes": "Chinese",
+  "diet": "veg",
+  "exclude": ["peanut"],
+  "max_spice": 3,
+  "dessert": true
+}
+```
+
+1. Validate the headcount (2–99) and total food budget in rupees. Optional preferences apply to everyone. All lines use the owner as the diner, so saved restrictions still apply. Individual guest profiles are unnecessary.
+2. Filter available dishes and split them by course. Reserve the cheapest complete menu for the whole group. If a course has no eligible dishes or the budget falls short, return an explanation and leave the cart untouched.
+3. Allocate portions across up to four savoury batches and two dessert batches. Spend the remaining budget on choices ranked by preference matches and ratings. Penalize repeated dishes and optionally favor restaurants already selected for this menu.
+4. Merge duplicate dish IDs and revalidate the resulting basket. Show unmatched favourites, quantities, cost per guest and estimated arrival. Only explicit acceptance applies the plan. Checkout still requires separate confirmation.
+
 ## Checkout and recovery
 
-The planning HTTP actions are separate from the nine existing MCP tools. POST `/api/plan` takes `diners`, `max_total`, optional `max_eta` in minutes and `dessert`. POST `/api/apply_plan` accepts only a server-issued plan ID for the current account. Plans expire after five minutes. Substitutions and closed-restaurant recovery use the same acceptance path. A changed cart invalidates the checkout preview. Repeat orders rebuild lines at current prices and require fresh approval.
+The planning HTTP actions are separate from the nine existing MCP tools. For named diners, POST `/api/plan` takes `diners`, `max_total`, optional `max_eta` in minutes and `dessert`. POST `/api/apply_plan` accepts only a server-issued plan ID for the current account. Plans expire after five minutes. Substitutions and closed-restaurant recovery use the same acceptance path. A changed cart invalidates the checkout preview. Repeat orders rebuild lines at current prices and require fresh approval.
 
 The web client sends the preview ID as its checkout retry key. The account revision update persists the order, cart reset, learning event and receipt together. Up to 100 recent receipts allow same-key retries to retrieve the existing order. A different confirmation cannot reuse a retained key. Without a key the consumed preview is rejected. A failed browser request retries placement once and checks order history if the result is uncertain. A stale basket blocks checkout. Recovery proposes the cheapest compatible replacements for failed lines while preserving viable ones, then rechecks the complete basket. If that fails the user can replan.
 
@@ -138,6 +160,16 @@ The web client sends the preview ID as its checkout retry key. The account revis
 GET `/api/events` uses bearer-authenticated fetch streaming. It rechecks the account every three seconds and emits changed timelines for the latest 30 orders plus the current reminder. The stream limit is five connections per account. The browser refreshes state and reconnects on failure. The two-minute simulated timeline uses 30-second transitions and is distinct from the menu ETA. Reminders use a weekly schedule in IST, with one dismissible 90-minute window. No background push or automatic orders are enabled.
 
 `telemetry.js` retains 60 recent action traces per account in SQLite. These store step labels, timing, request status and available model usage. They exclude transcripts, credentials and model reasoning. Trace writes are independent of checkout. The evaluation tab reads a build-time report from `evaluate.js` using isolated accounts and disabled inference. Request success and task success are separate metrics.
+
+## Engineering trade-offs
+
+| Decision | Benefit | Cost or limit |
+| --- | --- | --- |
+| Store account state as one versioned SQLite record | Commit the order, cart reset and receipt together. Detect stale writes. | Concurrent changes can conflict even across different account features. A single persistent replica limits scaling. |
+| Use local rules for routine actions and models for selected language tasks | Common requests can run without provider calls. Server checks remain consistent. | Rules cover a limited vocabulary. Hosted requests add latency, cost and data sharing. |
+| Use exact budget optimization for named diners and a greedy allocation for parties | Named diners can have separate restrictions. Headcount planning avoids creating dozens of profiles. | Party choices share one set of restrictions and may miss a better overall mix. Use the meal planner for different diets. |
+| Use catalogue labels and estimated travel time | Results are reproducible against the supplied data. | Cross-contact, live stock, delivery fees and actual courier conditions are unknown. |
+| Stream simulated order changes over authenticated HTTP | Clients can reconnect and refresh without a separate messaging service. | Periodic reads add database load and the timeline represents simulated progress. |
 
 ## Operating boundaries
 
