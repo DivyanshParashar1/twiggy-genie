@@ -1,0 +1,234 @@
+{
+  "scope": "Extraction and clarification probes only. Heuristic checks, wall time includes model loading.",
+  "pricing": "OpenRouter inference fees only. Voice and hosting excluded.",
+  "baseline": "deepseek/deepseek-v4.1-flash",
+  "routed": {
+    "pass": 6,
+    "cases": 6,
+    "complete": true,
+    "input": 1562,
+    "output": 157,
+    "ms": 4103,
+    "usd": 0.00019184000000000003,
+    "usdPerPassingCase": 0.00003197333333333334
+  },
+  "single": {
+    "pass": 6,
+    "cases": 6,
+    "complete": true,
+    "input": 1576,
+    "output": 166,
+    "ms": 4146,
+    "usd": 0.000274964,
+    "usdPerPassingCase": 0.000045827333333333334
+  },
+  "savingsPercent": 30.230866586171267,
+  "results": [
+    {
+      "task": "memory",
+      "text": "My friend Priya loves dosa",
+      "routed": {
+        "task": "memory",
+        "model": "qwen/qwen4-35b-a3b",
+        "input": 257,
+        "output": 22,
+        "cost": 0.00001167,
+        "ms": 998,
+        "pass": true,
+        "data": {
+          "name": "Priya",
+          "allergens": [],
+          "likes": "dosa",
+          "notes": ""
+        }
+      },
+      "single": {
+        "task": "memory",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 273,
+        "output": 23,
+        "cost": 0.00004555,
+        "ms": 695,
+        "pass": true,
+        "data": {
+          "name": "Priya",
+          "allergens": [],
+          "likes": "dosa"
+        }
+      }
+    },
+    {
+      "task": "memory",
+      "text": "Ravi is vegetarian and allergic to peanuts",
+      "single": {
+        "task": "memory",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 274,
+        "output": 26,
+        "cost": 0.0000463,
+        "ms": 657,
+        "pass": true,
+        "data": {
+          "name": "Ravi",
+          "diet": "veg",
+          "allergens": [
+            "peanut"
+          ]
+        }
+      },
+      "routed": {
+        "task": "memory",
+        "model": "qwen/qwen4-35b-a3b",
+        "input": 259,
+        "output": 23,
+        "cost": 0.00002382,
+        "ms": 514,
+        "pass": true,
+        "data": {
+          "name": "Ravi",
+          "diet": "veg",
+          "allergens": [
+            "peanut"
+          ],
+          "notes": ""
+        }
+      }
+    },
+    {
+      "task": "search",
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "routed": {
+        "task": "search",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 410,
+        "output": 41,
+        "cost": 0.0000697,
+        "ms": 730,
+        "pass": true,
+        "data": {
+          "query": "",
+          "max_price": 300,
+          "max_eta": 30,
+          "min_spice": 4,
+          "diet": "veg",
+          "exclude": [
+            "peanut"
+          ]
+        }
+      },
+      "single": {
+        "task": "search",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 388,
+        "output": 41,
+        "cost": 0.000064564,
+        "ms": 492,
+        "pass": true,
+        "data": {
+          "query": "",
+          "max_price": 300,
+          "max_eta": 30,
+          "min_spice": 4,
+          "diet": "veg",
+          "exclude": [
+            "peanut"
+          ]
+        }
+      }
+    },
+    {
+      "task": "search",
+      "text": "a vegetarian dinner without dairy under 350",
+      "single": {
+        "task": "search",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 399,
+        "output": 41,
+        "cost": 0.00006805,
+        "ms": 699,
+        "pass": true,
+        "data": {
+          "query": "",
+          "max_price": 350,
+          "diet": "veg",
+          "exclude": [
+            "dairy"
+          ]
+        }
+      },
+      "routed": {
+        "task": "search",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 399,
+        "output": 41,
+        "cost": 0.00006805,
+        "ms": 664,
+        "pass": true,
+        "data": {
+          "query": "",
+          "max_price": 350,
+          "diet": "veg",
+          "exclude": [
+            "dairy"
+          ]
+        }
+      }
+    },
+    {
+      "task": "clarify",
+      "text": "something nice",
+      "routed": {
+        "task": "clarify",
+        "model": "qwen/qwen4-35b-a3b",
+        "input": 125,
+        "output": 13,
+        "cost": 0.00001218,
+        "ms": 779,
+        "pass": true,
+        "data": {
+          "question": "Would you prefer something sweet or savory?"
+        }
+      },
+      "single": {
+        "task": "clarify",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 127,
+        "output": 18,
+        "cost": 0.00002985,
+        "ms": 919,
+        "pass": true,
+        "data": {
+          "question": "What type of food or cuisine would you like for something nice?"
+        }
+      }
+    },
+    {
+      "task": "clarify",
+      "text": "make it two",
+      "single": {
+        "task": "clarify",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input": 115,
+        "output": 17,
+        "cost": 0.00002065,
+        "ms": 684,
+        "pass": true,
+        "data": {
+          "question": "Which item or dish would you like to update to two?"
+        }
+      },
+      "routed": {
+        "task": "clarify",
+        "model": "qwen/qwen4-35b-a3b",
+        "input": 112,
+        "output": 17,
+        "cost": 0.00000642,
+        "ms": 418,
+        "pass": true,
+        "data": {
+          "question": "Which item would you like to change the quantity to two?"
+        }
+      }
+    }
+  ]
+}
